@@ -72,10 +72,6 @@ link_dotfiles() {
       ;;
     debian)
       _link .xinitrc
-      _link .config/alacritty
-      _link .config/deadd
-      _link .config/i3
-      _link .config/i3status
       ;;
     macos)
       _link .config/alacritty

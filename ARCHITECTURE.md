@@ -36,7 +36,7 @@ atomic-copy installers and cross-node sync.
         clipso.zsh                   Alt+G wrapper, zshaddhistory filter
         main.zsh                     legacy aliases + bindkeys (standalone)
         termux.zsh debian.zsh macos.zsh pc.zsh    platform deltas
-      .config/                       ranger, byobu, starship, alacritty, i3, ...
+      .config/                       ranger, byobu, starship, alacritty (macOS), ...
       .termux/                       Termux terminal properties
     packages/<platform>.env          package lists
 
@@ -134,6 +134,6 @@ the same way for its own nested calls.
 | Platform | Detection | Deltas |
 |---|---|---|
 | Termux | `$TERMUX_VERSION` or `/data/data/com.termux` | `.termux/`, byobu, mpd, ncmpcpp, starship |
-| Debian | `/etc/debian_version` | `.xinitrc`, alacritty, deadd, i3, i3status |
+| Debian | `/etc/debian_version` | `.xinitrc`; desktop owns graphical configuration |
 | macOS | `uname` = `Darwin` | alacritty; `--mac` runs the Nix/deps bootstrap |
 | unknown | fallback | shared dotfiles only |
