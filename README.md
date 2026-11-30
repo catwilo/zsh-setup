@@ -100,3 +100,10 @@ For compound expressions:
 ## Documentation
 
 - `ARCHITECTURE.md` -- modules, install flow, history subsystem, invariants.
+
+## Local interactive commands
+
+Use `byorun <command> [args...]` to run a local command in a new pane
+of the attached Byobu window. Outside Byobu it reuses and attaches to an
+existing session, or creates `main` when none exists. Password prompts
+stay in that interactive pane.

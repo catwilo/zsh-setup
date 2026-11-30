@@ -70,3 +70,37 @@ preexec(){
   grep -qxF -- "$1" "$HISTFILE" || echo "$1" >> "$HISTFILE"
   hist_rotate
 }
+
+# byorun: run a local command in a Byobu pane, reusing an active session.
+byorun(){
+  emulate -L zsh
+  (( $# )) || { print -u2 "usage: byorun command [args...]"; return 2; }
+  command -v tmux >/dev/null || { print -u2 "byorun: tmux is required"; return 127; }
+  command -v byobu >/dev/null || { print -u2 "byorun: byobu is required"; return 127; }
+
+  local _command _target _session
+  _command=$(printf '%q ' "$@")
+  _command="${_command% }"
+
+  if [[ -n ${TMUX:-} ]]; then
+    tmux split-window -h "$_command"
+    return $?
+  fi
+
+  _target=$(tmux list-clients -F '#{session_name}:#{window_index}' 2>/dev/null | head -n 1)
+  if [[ -n $_target ]]; then
+    _session="${_target%%:*}"
+    tmux split-window -h -t "$_target" "$_command" || return
+    byobu attach-session -t "$_session"
+    return $?
+  fi
+
+  _session=$(tmux list-sessions -F '#{session_name}' 2>/dev/null | head -n 1)
+  if [[ -n $_session ]]; then
+    tmux split-window -h -t "$_session:" "$_command" || return
+    byobu attach-session -t "$_session"
+    return $?
+  fi
+
+  byobu new-session -s main "$_command"
+}
