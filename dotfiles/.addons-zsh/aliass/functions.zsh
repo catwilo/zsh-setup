@@ -71,39 +71,28 @@ preexec(){
   hist_rotate
 }
 
-# byorun: run a local command in a detached Byobu pane without TUI output.
+# byorun: run a local command in a new pane of the existing Byobu session.
+# Pane output is logged; the pane closes when the command exits.
 byorun(){
   emulate -L zsh
   (( $# )) || { print -u2 "usage: byorun command [args...]"; return 2; }
   command -v tmux >/dev/null || { print -u2 "byorun: tmux is required"; return 127; }
   command -v byobu >/dev/null || { print -u2 "byorun: byobu is required"; return 127; }
 
-  local _command _target _session _pane
+  local _command _target _pane _log _log_q _wrapped
   _command=$(printf '%q ' "$@")
   _command="${_command% }"
+  mkdir -p "$HOME/.local/tmp" || return 1
+  _log=$(mktemp "$HOME/.local/tmp/byorun.XXXXXX.log") || return 1
+  _log_q=$(printf '%q' "$_log")
+  _wrapped="tmux pipe-pane -t \"\$TMUX_PANE\" \"cat >> $_log_q\"; exec $_command"
 
   if [[ -n ${TMUX:-} ]]; then
-    _pane=$(tmux split-window -h -P -F '#{pane_id}' "$_command") || return
-    print "byorun: command running in pane $_pane"
-    return 0
-  fi
-
-  _target=$(tmux list-clients -F '#{session_name}:#{window_index}' 2>/dev/null | head -n 1)
-  if [[ -n $_target ]]; then
-    _session="${_target%%:*}"
-    _pane=$(tmux split-window -h -t "$_target" -P -F '#{pane_id}' "$_command") || return
-    print "byorun: command running in pane $_pane"
-    return 0
-  fi
-
-  _session=$(tmux list-sessions -F '#{session_name}' 2>/dev/null | head -n 1)
-  if [[ -z $_session ]]; then
-    _session=main
-    tmux new-session -d -s "$_session" "$_command" || return
+    _pane=$(tmux split-window -h -P -F '#{pane_id}' "$_wrapped") || return
   else
-    _pane=$(tmux split-window -h -t "$_session:" -P -F '#{pane_id}' "$_command") || return
+    _target=$(tmux list-clients -F '#{session_name}:#{window_index}' 2>/dev/null | head -n 1)
+    [[ -n $_target ]] || { rm -f -- "$_log"; print -u2 "byorun: no attached Byobu session"; return 1; }
+    _pane=$(tmux split-window -h -t "$_target" -P -F '#{pane_id}' "$_wrapped") || return
   fi
-
-  print "byorun: command running in Byobu session $_session"
-  print "Attach with: byobu attach-session -t $_session"
+  print "byorun: command in pane $_pane; output: $_log"
 }
