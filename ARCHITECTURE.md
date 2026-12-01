@@ -87,8 +87,9 @@ Personal aliases live under the XDG configuration directory.
 
 ## Byobu
 
-Shell startup leaves session selection to the user. The `bb` alias opens
-Byobu and `byorun` manages the pane or window for an individual command.
+Shell startup leaves session selection to the user; the `bb` alias opens
+Byobu. The standalone `byorun` tool lives in `catwilo/byorun` and handles
+individual command panes.
 
 ## Invariants
 
