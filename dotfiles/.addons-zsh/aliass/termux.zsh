@@ -9,6 +9,6 @@ export RISH_APPLICATION_ID=com.termux
 
 alias sd='cd /storage/emulated/0'
 alias vT='nvim $HOME/.termux/termux.properties'
-alias vZ='nvim $HOME/.addons-zsh/aliass/shared.zsh'
+alias vZ='nvim ${XDG_CONFIG_HOME:-$HOME/.config}/zsh/aliases.zsh'
 alias vz='nvim $HOME/.zshrc'
 alias arch='proot-distro login archlinux --user u --termux-home'

@@ -8,7 +8,7 @@ setup_mac() {
     warn "setup_mac: not macOS — skipping"
     return 0
   fi
-  _MAC_HERE="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
+  _MAC_HERE="$SETUP_DIR/lib/optional/mac"
   # shellcheck disable=SC1091
   . "$_MAC_HERE/versions.env"
   # shellcheck disable=SC1091
@@ -22,13 +22,13 @@ setup_mac() {
   _state="$(classify_nix_state)"
   info "Nix state: $_state"
   if [ "$_state" = "broken" ]; then
-    err "Nix broken. Run: lib/optional/mac/repair-nix.sh  then reboot, then re-run."
+    err "Nix broken. Run: bash lib/optional/mac/repair-nix.sh  then reboot, then re-run."
     return 1
   fi
   step "2/4  Ensure Nix"
   ensure_nix || return 1
   step "3/4  Ensure packages (${NIX_PACKAGES[*]})"
-  ensure_packages
+  ensure_packages || return 1
   step "4/4  Wire PATH for non-interactive shells"
   ensure_path_zshenv
   ok "setup_mac complete — open a new SSH session to pick up PATH"

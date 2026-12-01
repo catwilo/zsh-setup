@@ -20,7 +20,7 @@ detect_pkgmgr() {
   case "$(detect_platform)" in
     termux)  echo "pkg"  ;;
     debian)  echo "apt"  ;;
-    macos)   echo "nix"  ;;  # stub: nix not yet implemented
+    macos)   echo "nix"  ;;
     *)       echo "unknown" ;;
   esac
 }
@@ -30,6 +30,5 @@ init_platform() {
   PLATFORM="$(detect_platform)"
   PKGMGR="$(detect_pkgmgr)"
   [ "$PLATFORM" = "unknown" ] && die "Plataforma no soportada"
-  [ "$PLATFORM" = "macos"   ] && die "macOS (nix) aún no implementado"
   info "Plataforma: $PLATFORM | Gestor: $PKGMGR"
 }

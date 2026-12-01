@@ -10,7 +10,7 @@ One config tree serves Termux, Debian and macOS.
 | Flag | Effect |
 |------|--------|
 | --mpd | Install the optional MPD audio stack |
-| --mac | Run the macOS-specific bootstrap |
+| --mac | Install Nix and its configured dependencies on macOS |
 | --dry-run | Print the actions without executing |
 
 Idempotent: re-running converges to the current source tree.
@@ -40,23 +40,10 @@ Idempotent: re-running converges to the current source tree.
   `HISTORY_IGNORE` by hand: `clipso run /...`, `clipso write ...` and
   `clipso paste` are never recorded.
 
-## Shell autostart: byobu
+## Byobu
 
-Every interactive zsh enters byobu (tmux backend) with session name
-`s1`. The block lives at the end of `dotfiles/.zshrc` and is guarded:
-
-- interactive shell (`$-` contains `i`)
-- real TTY on stdout
-- not already inside tmux/byobu (`$TMUX` unset)
-- not captured by a wrapper (`CLIPSO_ACTIVE` and `UT_NO_ATTACH` unset)
-- not explicitly disabled (`ZSH_NO_BYOBU=1`)
-- byobu installed
-
-`byobu new-session -A -s s1` creates the session on first entry and
-attaches to it on every subsequent entry, from any shell or any node:
-one session reused, not a new one per shell.
-
-Exit is two-step: `Ctrl-d` leaves byobu, `Ctrl-d` again leaves the shell.
+Launch an interactive session with `byobu` or the `bb` alias. Shell startup
+does not attach automatically. Use `byorun` for individual commands.
 
 ### Numbering
 
@@ -101,13 +88,17 @@ For compound expressions:
 
 - `ARCHITECTURE.md` -- modules, install flow, history subsystem, invariants.
 
+## Custom aliases
+
+`alia NAME CMD [args...]` saves aliases to `${XDG_CONFIG_HOME:-$HOME/.config}/zsh/aliases.zsh`, which survives reinstalls. Existing edits to the managed `shared.zsh` are saved on the first upgrade as `~/.addons-zsh/aliass/shared.zsh.pre-local-aliases`; review that file and move your custom aliases into `aliases.zsh`.
+
 ## Local interactive commands
 
 Use `byorun <command> [args...]` to run a local command in Byobu.
 
 - With an attached session, it opens a temporary pane and returns to the
   caller. When the command ends, only that pane closes.
-- With no attached session, Alacritty starts Byobu with the command in
+- With no attached session, Alacritty and `byobu-tmux` are required. Alacritty starts Byobu with the command in
   its only pane. The caller waits for Alacritty to close. When the command
   ends, the pane, temporary session and window close.
 

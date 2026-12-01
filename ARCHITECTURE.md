@@ -46,14 +46,14 @@ atomic-copy installers and cross-node sync.
 2. Source the five `lib/` modules (order is fixed, see above).
 3. Refuse to run without `bash` in `PATH` -- every ecosystem tool
    declares `#!/usr/bin/env bash`.
-4. `pkg_install_file packages/<platform>.env`.
+4. Install missing packages on Debian or Termux.
 5. `install_plugins` -- clones/updates zsh plugins under `.addons-zsh/`.
 6. `link_dotfiles` -- atomic copy per file into `$HOME`.
 7. `_set_default_shell` -- reads `~/.termux/shell` on Termux, `$SHELL`
    elsewhere. On Termux `$SHELL` reflects the running process, not what
    a new session will launch, so it is not authoritative there.
-8. `--mpd` and `--mac` steps (mutually independent, both optional).
-9. `verify_plugins`.
+8. Verify plugins on real installs.
+9. Configure MPD or the macOS Nix bootstrap when requested.
 
 ## History subsystem
 
@@ -81,32 +81,15 @@ atomic-copy installers and cross-node sync.
 
 ## Dotfiles copy strategy
 
-`link_dotfiles()` (in `lib/links.sh`) stages each file in
-`<dstdir>/.link-tmp.XXXXXX/<name>` and then `mv -f` over the
-destination. Stage-then-mv guarantees a process kill between writes
-never leaves the destination missing. Copying (`cp -RfL`), not
-symlinking, is required by the ecosystem standard.
+The installer merges managed directories into HOME. Each managed file is
+staged next to its destination and published by rename. Copy errors stop
+the install, and additional local files in those directories are retained.
+Personal aliases live under the XDG configuration directory.
 
-## byobu autostart
+## Byobu
 
-The block at the end of `dotfiles/.zshrc` runs once per interactive
-shell. Guards, in order:
-
-    [[ $- == *i* ]]                            interactive shell
-    [ -t 1 ]                                   real TTY on stdout
-    [ -z "${TMUX:-}" ]                         not already inside tmux
-    [ -z "${CLIPSO_ACTIVE:-}" ]                not captured by a wrapper
-    [ -z "${UT_NO_ATTACH:-}" ]                 not captured by a wrapper
-    [ -z "${ZSH_NO_BYOBU:-}" ]                 explicit escape hatch
-    command -v byobu >/dev/null 2>&1           byobu installed
-
-Then: `byobu new-session -A -s main`.
-
-`CLIPSO_ACTIVE` and `UT_NO_ATTACH` are the generic capture contract:
-any wrapper that captures stdout (clipso, a test harness, a script)
-sets one of them to declare that interactive side-effects must not run.
-The names are not clipso-specific; `ut` itself sets `UT_NO_ATTACH` in
-the same way for its own nested calls.
+Shell startup leaves session selection to the user. The `bb` alias opens
+Byobu and `byorun` manages the pane or window for an individual command.
 
 ## Invariants
 
@@ -125,9 +108,6 @@ the same way for its own nested calls.
   corresponding flag is passed.** They receive `$SETUP_DIR` and the
   core helpers (`ok`, `info`, `err`, `run`, `step`, `warn`) already in
   scope.
-- **`byobu new-session -A -s main` is idempotent.** One session named
-  `main` across the whole fleet; entering from any shell or node
-  attaches to the same one.
 
 ## Platform matrix
 
@@ -136,4 +116,4 @@ the same way for its own nested calls.
 | Termux | `$TERMUX_VERSION` or `/data/data/com.termux` | `.termux/`, byobu, mpd, ncmpcpp, starship |
 | Debian | `/etc/debian_version` | `.xinitrc`; desktop owns graphical configuration |
 | macOS | `uname` = `Darwin` | alacritty; `--mac` runs the Nix/deps bootstrap |
-| unknown | fallback | shared dotfiles only |
+| unknown | fallback | installer exits with an error |

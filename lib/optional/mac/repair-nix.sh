@@ -1,5 +1,5 @@
-# shellcheck shell=bash
 #!/usr/bin/env bash
+# shellcheck shell=bash
 # repair-nix.sh — clean up a BROKEN Nix install on macOS (volume + daemons +
 # synthetic.conf + fstab present, but /nix/store unpopulated).
 #
@@ -9,7 +9,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091
-source "$HERE/lib/nix.sh"
+source "$HERE/nix.sh"
 G='\033[32m'; R='\033[31m'; C='\033[36m'; Y='\033[33m'; B='\033[1m'; Z='\033[0m'
 ok()   { printf "${G}  ✔  %s${Z}\n" "$1"; }
 err()  { printf "${R}  ✗  %s${Z}\n" "$1" >&2; }

@@ -71,20 +71,22 @@ if ! command -v bash >/dev/null 2>&1; then
     exit 1
 fi
 
-pkg_install_file "$SETUP_DIR/packages/$PLATFORM.env"
+if [ "$PLATFORM" != macos ]; then
+  pkg_install_file "$SETUP_DIR/packages/$PLATFORM.env"
+fi
 
-# starship has no apt package; install via the official curl installer
-# on Debian. Idempotent: skip when the binary is already in PATH.
-if [ "$PLATFORM" = "debian" ]; then
-  if command -v starship >/dev/null 2>&1; then
-    ok "starship ya instalado"
+_install_starship() (
+  tmp="$(mktemp)" || exit 1
+  trap 'rm -f "$tmp"' EXIT
+  curl -fsSL https://starship.rs/install.sh -o "$tmp" &&
+    [ -s "$tmp" ] && sh -n "$tmp" && sh "$tmp" -y &&
+    command -v starship >/dev/null
+)
+if [ "$PLATFORM" = debian ] && ! command -v starship >/dev/null 2>&1; then
+  if [ "$DRY_RUN" = 1 ]; then
+    info "[dry] install Starship"
   else
-    info "starship: instalando via curl installer"
-    if curl -sS https://starship.rs/install.sh | sh -s -- -y >/dev/null 2>&1; then
-      ok "starship instalado"
-    else
-      warn "starship: instalacion fallo, instalalo manualmente"
-    fi
+    _install_starship || die "Starship installation failed"
   fi
 fi
 
@@ -92,24 +94,30 @@ install_plugins
 
 link_dotfiles
 
-_set_default_shell
+if [ "$PLATFORM" = macos ]; then
+  if [ "$SETUP_MAC" = 1 ]; then
+    if [ "$DRY_RUN" = 1 ]; then
+      info "[dry] bootstrap Nix and macOS packages"
+    else
+      bash -c 'set -eo pipefail; SETUP_DIR=$1; . "$SETUP_DIR/lib/core.sh"; . "$SETUP_DIR/lib/optional/mac/main.sh"; setup_mac' setup-mac "$SETUP_DIR"
+    fi
+  fi
+fi
 
-verify_plugins
+if [ "$DRY_RUN" = 1 ]; then
+  info "[dry] configure default shell and skip plugin verification"
+else
+  _set_default_shell
+  verify_plugins
+fi
 
 if [ "$SETUP_MPD" = "1" ]; then
   . "$SETUP_DIR/lib/optional/mpd/main.sh"
   setup_mpd
 fi
 
-# macOS bootstrap -- sourced only under Darwin so POSIX sh never parses
-# the bash-array syntax inside lib/optional/mac/main.sh.
-if [ "$SETUP_MAC" = "1" ] || [ "$(uname)" = "Darwin" ]; then
-  if [ "$(uname)" = "Darwin" ]; then
-    . "$SETUP_DIR/lib/optional/mac/main.sh"
-    setup_mac
-  else
-    warn "--mac ignored: not macOS"
-  fi
+if [ "$SETUP_MAC" = 1 ] && [ "$PLATFORM" != macos ]; then
+  warn "--mac ignored: not macOS"
 fi
 
 step "Setup completo"

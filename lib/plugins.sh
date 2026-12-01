@@ -23,7 +23,7 @@ _plugin_upstream() {
 }
 
 _find_bundle() {
-  local b="$HOME/unix-toolkit-tools/zsh-setup/dotfiles"
+  local b="$SETUP_DIR/dotfiles"
   [ -d "$b/.addons-zsh" ] && { echo "$b"; return; }
   echo ""
 }
@@ -39,6 +39,7 @@ _install_plugin() {
     info "copiando desde bundle: $name"
     run cp -r "$dotconfig/.addons-zsh/$name" "$dest" && ok "instalado: $name" && return 0
     err "falló copia: $name"
+    return 1
   fi
   local url
   url="$(_plugin_upstream "$name")"
@@ -51,7 +52,7 @@ _install_plugin() {
 
 install_plugins() {
   step "Instalando plugins zsh"
-  mkdir -p "$PLUGINS_DIR"
+  run mkdir -p "$PLUGINS_DIR"
   local dotconfig failed=0
   dotconfig="$(_find_bundle)"
   [ -n "$dotconfig" ] && info "bundle: $dotconfig/.addons-zsh" || warn "bundle no encontrado — usando upstream"

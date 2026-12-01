@@ -6,11 +6,13 @@
 # ── Internal dispatchers ──────────────────────────────────────────────────────
 _pkg_termux() { run pkg install -y "$@"; }
 _pkg_debian() {
-  # Deploy never blocks on root: if passwordless sudo is unavailable, warn and skip.
-  if sudo -n true 2>/dev/null; then
-    run sudo apt-get install -y "$@"
+  if [ "$(id -u)" = 0 ]; then
+    run apt-get install -y "$@"
+  elif [ "$DRY_RUN" = 1 ] || sudo -n true; then
+    run sudo -n apt-get install -y "$@"
   else
-    warn "sudo sin password no disponible — omitiendo apt (manual: sudo apt-get install -y $*)"
+    err "Paquetes requeridos. Ejecuta: sudo apt-get install -y $*"
+    return 1
   fi
 }
 # _pkg_macos()  { run nix-env -iA nixpkgs."$@"; }  # stub: macos/nix
@@ -35,12 +37,12 @@ pkg_install() {
 # upstream mirror (rate limit, maintenance) cannot break a node whose
 # packages are already installed.
 #
-# dpkg -s is the universal query: Termux ships dpkg too, so the same test
+# dpkg-query is the universal query: Termux ships dpkg too, so the same test
 # works on both platforms without a per-PMGMR branch.
 _pkg_missing() {
   local _pm_pkg
   for _pm_pkg in "$@"; do
-    dpkg -s "$_pm_pkg" >/dev/null 2>&1 || printf '%s\n' "$_pm_pkg"
+    [ "$(dpkg-query -W -f='${Status}' "$_pm_pkg" 2>/dev/null)" = 'install ok installed' ] || printf '%s\n' "$_pm_pkg"
   done
 }
 

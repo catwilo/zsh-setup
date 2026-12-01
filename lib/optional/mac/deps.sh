@@ -1,8 +1,8 @@
-# shellcheck shell=bash
 #!/usr/bin/env bash
+# shellcheck shell=bash
 # deps.sh — ensure a healthy Nix and required packages on macOS. Idempotent.
 #
-# Requires lib/nix.sh sourced for classify_nix_state / _nix_bin.
+# Requires nix.sh sourced for classify_nix_state / _nix_bin.
 # Will NOT attempt install if state is 'broken' — caller must repair first.
 
 ensure_nix() {
@@ -18,7 +18,7 @@ ensure_nix() {
             info "Nix absent — installing via Determinate installer"
             warn "this installs a system daemon and requires sudo (interactive)"
             curl --proto '=https' --tlsv1.2 -sSf -L "$NIX_INSTALLER_URL" \
-                | sh -s -- install
+                | sh -s -- install || return 1
             # Determinate sets up the daemon; load it into THIS shell.
             # shellcheck disable=SC1091
             [ -e /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh ] \
@@ -31,7 +31,7 @@ ensure_nix() {
 
 ensure_packages() {
     local nix; nix="$(_nix_bin)" || { err "nix binary not found"; return 1; }
-    local spec installed
+    local spec installed failed=0
     installed="$("$nix" profile list 2>/dev/null || true)"
     for spec in "${NIX_PACKAGES[@]}"; do
         if printf '%s\n' "$installed" | grep -qF "$spec"; then
@@ -39,6 +39,12 @@ ensure_packages() {
             continue
         fi
         info "installing $spec ..."
-        "$nix" profile install "$spec" && ok "$spec" || err "failed: $spec"
+        if "$nix" profile install "$spec"; then
+            ok "$spec"
+        else
+            err "failed: $spec"
+            failed=1
+        fi
     done
+    return "$failed"
 }

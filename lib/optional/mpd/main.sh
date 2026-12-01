@@ -5,8 +5,8 @@
 _mpd_ask_music_dir() {
   local default="$1"
   printf "
-  Directorio de música [%s]: " "$default"
-  read -r input
+  Directorio de música [%s]: " "$default" >&2
+  read -r input || input=
   echo "${input:-$default}"
 }
 
@@ -39,10 +39,10 @@ _mpd_termux() {
   local default_dir="/storage/emulated/0/Music"
   local music_dir
   music_dir="$(_mpd_ask_music_dir "$default_dir")"
-  local audio_block="audio_output {
+  local audio_block='audio_output {
     type "pulse"
     name "Android PulseAudio"
-}"
+}'
   _mpd_write_conf "$music_dir" "$audio_block"
   run pulseaudio --start --exit-idle-time=-1 2>/dev/null || warn "PulseAudio ya activo o no disponible"
   pkill mpd 2>/dev/null || true
@@ -54,10 +54,10 @@ _mpd_debian() {
   local default_dir="$HOME/music"
   local music_dir
   music_dir="$(_mpd_ask_music_dir "$default_dir")"
-  local audio_block="audio_output {
+  local audio_block='audio_output {
     type "alsa"
     name "ALSA"
-}"
+}'
   _mpd_write_conf "$music_dir" "$audio_block"
   pkill mpd 2>/dev/null || true
   run mpd "$HOME/.config/mpd/mpd.conf" || warn "MPD no pudo iniciarse"
@@ -66,6 +66,10 @@ _mpd_debian() {
 
 setup_mpd() {
   step "Configurando MPD"
+  if [ "$DRY_RUN" = 1 ]; then
+    info "[dry] configure and start MPD on $PLATFORM"
+    return 0
+  fi
   case "$PLATFORM" in
     termux) _mpd_termux ;;
     debian) _mpd_debian ;;

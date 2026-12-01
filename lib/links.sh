@@ -2,32 +2,35 @@
 # links.sh -- copy the canonical dotfiles from the repo into $HOME.
 # Requires: core.sh (ok/info/err/step/warn/die), detect.sh ($PLATFORM).
 
-# _link <relpath> -- atomic copy of dotfiles/<relpath> to $HOME/<relpath>.
-# Stages into a temp dir next to the destination, then moves over the old
-# one. Never rm before the new copy exists: an OOM-kill mid-rm (Android
-# killing Termux) must never leave the destination missing.
-_link() {
-  local rel="$1"
-  local src="$SETUP_DIR/dotfiles/$rel"
-  local dst="$HOME/$rel"
-  local dstdir tmp
-  [ -e "$src" ] || { err "missing source: dotfiles/$rel"; return 1; }
-  dstdir="$(dirname "$dst")"
-  mkdir -p "$dstdir"
-  tmp="$(mktemp -d "$dstdir/.link-tmp.XXXXXX")"
-  if cp -RfL "$src" "$tmp/$rel" 2>/dev/null || cp -RfL "$src" "$tmp/"; then
-    rm -rf "$dst"
-    if [ -e "$tmp/$rel" ]; then
-      mv -f "$tmp/$rel" "$dst"
-    else
-      mv -f "$tmp/$(basename "$rel")" "$dst"
-    fi
-    ok "$rel"
-  else
-    err "failed: $rel"
+# Merge directories and publish each file by rename on the same filesystem.
+_link() (
+  rel="$1"
+  src="$SETUP_DIR/dotfiles/$rel"
+  dst="$HOME/$rel"
+  [ -e "$src" ] || { err "missing source: dotfiles/$rel"; exit 1; }
+  if [ "$DRY_RUN" = 1 ]; then
+    info "[dry] copy $rel"
+    exit 0
   fi
-  rm -rf "$tmp" 2>/dev/null || true
-}
+  if [ -d "$src" ]; then
+    [ ! -L "$dst" ] || { err "destination is a symlink: $dst"; exit 1; }
+    mkdir -p "$dst" || exit 1
+    for entry in "$src"/* "$src"/.[!.]* "$src"/..?*; do
+      [ -e "$entry" ] || continue
+      case "$entry" in *.bak|*.new) continue ;; esac
+      _link "$rel/${entry##*/}" || exit 1
+    done
+    exit 0
+  fi
+  [ ! -d "$dst" ] || { err "destination is a directory: $dst"; exit 1; }
+  mkdir -p "${dst%/*}" || exit 1
+  tmp="$(mktemp -d "${dst%/*}/.link-tmp.XXXXXX")" || exit 1
+  trap 'rm -rf "$tmp"' EXIT
+  cp -pL "$src" "$tmp/file" && mv -f "$tmp/file" "$dst" || {
+    err "failed: $rel"
+    exit 1
+  }
+)
 
 # link_dotfiles -- walk every dotfile the current platform needs and copy
 # it into $HOME. Idempotent: re-running converges to the current tree.
@@ -42,7 +45,13 @@ link_dotfiles() {
   _link .gitconfig
   _link .vimrc
   _link .prettierrc
-  mkdir -p "$HOME/.addons-zsh"
+  local shared="$HOME/.addons-zsh/aliass/shared.zsh"
+  local backup="$shared.pre-local-aliases"
+  if [ "$DRY_RUN" != 1 ] && [ -f "$shared" ] && [ ! -e "$backup" ] &&
+     ! cmp -s "$shared" "$SETUP_DIR/dotfiles/.addons-zsh/aliass/shared.zsh"; then
+    cp -p "$shared" "$backup" || return 1
+    info "Previous shared aliases saved to $backup"
+  fi
   _link .addons-zsh/aliass
 
   # Config subdir present everywhere.
@@ -53,12 +62,11 @@ link_dotfiles() {
   # and that motd is lost anyway. Instead, .zshrc shows the motd once per
   # tmux session (see "motd on first shell of a tmux session"). ~/.hushlogin
   # is the standard UNIX convention for "do not print the motd".
-  touch "$HOME/.hushlogin"
+  run touch "$HOME/.hushlogin"
   ok ".hushlogin"
 
-  # byobu: config travels with the autostart block in .zshrc. Skipped
-  # when byobu is not installed on this host.
-  if command -v byobu >/dev/null 2>&1; then
+  # Install the configuration for explicit Byobu launches.
+  if [ "$DRY_RUN" = 1 ] || command -v byobu >/dev/null 2>&1; then
     _link .config/byobu
   fi
 
@@ -66,6 +74,7 @@ link_dotfiles() {
   case "$PLATFORM" in
     termux)
       _link .termux
+      run mkdir -p "$HOME/.cache/mpd"
       _link .config/mpd
       _link .config/ncmpcpp
       _link .config/starship.toml
@@ -78,5 +87,7 @@ link_dotfiles() {
       ;;
   esac
 
-  ok "dotfiles installed ($PLATFORM)"
+  if [ "$DRY_RUN" != 1 ]; then
+    ok "dotfiles installed ($PLATFORM)"
+  fi
 }

@@ -24,24 +24,33 @@ pvi(){
   deactivate
 }
 
-# alia: add/overwrite alias in shared.zsh
+# Store custom aliases outside the managed dotfiles.
 alia(){
-  emulate -L zsh
-  (( $#<2 )) && echo "uso: alia NAME CMD" && return
-  local NAME=$1; shift
-  local f=~/.addons-zsh/aliass/shared.zsh
-  grep -q "^alias $NAME=" "$f" 2>/dev/null && {
-    read "r?Sobreescribir? [y/N] "; [[ $r = [Yy] ]] || { echo Cancelado; return; }
-  }
-  local CMD=$(printf '%q ' "$@")
-  CMD="${CMD#"${CMD%%[![:space:]]*}"}"
-  CMD="${CMD%"${CMD##*[![:space:]]}"}"
-  cp "$f" "$f.bak" 2>/dev/null
-  grep -v "^alias $NAME=" "$f" 2>/dev/null | grep -v '^[[:space:]]*$' > "$f.tmp"
-  { echo "alias $NAME='$CMD'"; cat "$f.tmp"; } > "$f"
-  rm -f "$f.tmp"
-  echo Saved
-  source ~/.zshrc
+  emulate -L zsh -o extendedglob
+  (( $# >= 2 )) || { print -u2 "uso: alia NAME CMD"; return 2; }
+  local name=$1 reply command_text file tmp
+  shift
+  [[ $name == [a-zA-Z0-9_.:-]## && $name != -* ]] || return 2
+  if (( ${+aliases[$name]} )); then
+    read 'reply?Sobreescribir? [y/N] ' && [[ $reply == [Yy] ]] || return 0
+  fi
+  file="${XDG_CONFIG_HOME:-$HOME/.config}/zsh/aliases.zsh"
+  mkdir -p "${file:h}" || return
+  tmp=$(mktemp "${file}.XXXXXX") || return
+  local -a quoted
+  quoted=("${(@q)@}")
+  command_text="${(j: :)quoted}"
+  if {
+    if [[ -f $file ]]; then
+      awk -v prefix="alias $name=" 'index($0, prefix) != 1' "$file"
+    fi &&
+    print -r -- "alias $name=${(qq)command_text}"
+  } > "$tmp" && mv -f "$tmp" "$file"; then
+    alias "$name=$command_text"
+  else
+    rm -f "$tmp"
+    return 1
+  fi
 }
 
 # hist_rotate: roll histfile when full

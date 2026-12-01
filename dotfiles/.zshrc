@@ -30,7 +30,9 @@ fi
 # replies) before starship's precmd hook redraws the prompt, so stray
 # escape bytes don't get echoed as literal text.
 while read -r -t 0.05 -k 1 _drain 2>/dev/null; do :; done
-eval "$(starship init zsh)"
+if command -v starship >/dev/null 2>&1; then
+  eval "$(starship init zsh)"
+fi
 
 # ── Completion + vi mode ──────────────────────────────────────────────────────
 autoload -Uz compinit && compinit
@@ -59,6 +61,7 @@ esac
 
 # Desktop X11 (Linux with DISPLAY available)
 [ "$_PLATFORM" = "debian" ] && [ -n "${DISPLAY:-}" ] && [ -f "$_al/pc.zsh" ] && source "$_al/pc.zsh"
+[ -f "${XDG_CONFIG_HOME:-$HOME/.config}/zsh/aliases.zsh" ] && source "${XDG_CONFIG_HOME:-$HOME/.config}/zsh/aliases.zsh"
 setopt interactivecomments
 
 # >>> bw >>>
