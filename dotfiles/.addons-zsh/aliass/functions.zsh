@@ -73,6 +73,7 @@ preexec(){
   # fire here because this hook writes to the histfile directly. Mirror the
   # patterns that would otherwise be dropped, so wrapper calls never reach
   # the histfile.
+  [[ "$1" == "pty run "* ]] && { hist_rotate; return; }
   [[ "$1" == "clipso run /"*   ]] && { hist_rotate; return; }
   [[ "$1" == "clipso write "*  ]] && { hist_rotate; return; }
   [[ "$1" == "clipso paste"    ]] && { hist_rotate; return; }

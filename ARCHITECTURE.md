@@ -69,15 +69,14 @@ atomic-copy installers and cross-node sync.
   `zshaddhistory` hooks do not fire on that write. `preexec()` mirrors
   the ignore patterns itself:
 
+        [[ "$1" == "pty run "*      ]] && { hist_rotate; return; }
         [[ "$1" == "clipso run /"*   ]] && { hist_rotate; return; }
         [[ "$1" == "clipso write "*  ]] && { hist_rotate; return; }
         [[ "$1" == "clipso paste"    ]] && { hist_rotate; return; }
 
-  `clipso run /` is the only correct pattern for the Alt+G wrapper,
-  which writes a temp file at `${TMPDIR}/clipso-cmd.XXXXXX` and
-  re-enters the line as `clipso run <path>`. A user typing
-  `clipso run <path>` by hand is treated the same way; that is the
-  intended behavior.
+  Alt+G writes a temporary script and re-enters the line as `pty run <path>`.
+  The wrapper quotes the path for zsh and filters this internal command
+  from history. Legacy clipso patterns remain excluded.
 
 ## Dotfiles copy strategy
 

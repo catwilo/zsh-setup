@@ -7,7 +7,7 @@ HIST_MAX=2000
 HISTSIZE=$HIST_MAX
 SAVEHIST=$HIST_MAX
 setopt HIST_IGNORE_ALL_DUPS HIST_SAVE_NO_DUPS
-HISTORY_IGNORE="clipso run /*|clipso write *|clipso paste"
+HISTORY_IGNORE="pty run *|clipso run /*|clipso write *|clipso paste"
 unsetopt SHARE_HISTORY INC_APPEND_HISTORY EXTENDED_HISTORY
 setopt beep extendedglob nomatch notify
 

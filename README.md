@@ -37,7 +37,7 @@ Idempotent: re-running converges to the current source tree.
 - `HIST_MAX=2000`. When the file reaches that many lines it is archived
   to `~/.local/state/zsh/history-archive/YYMMDD_HHMM.bak` and reset.
 - `preexec()` writes each command to the histfile directly and mirrors
-  `HISTORY_IGNORE` by hand: `clipso run /...`, `clipso write ...` and
+  `HISTORY_IGNORE` by hand: `pty run ...`, `clipso run /...`, `clipso write ...` and
   `clipso paste` are never recorded.
 
 ## Byobu
@@ -104,3 +104,15 @@ Use `byorun <command> [args...]` to run a local command in Byobu.
 
 `byorun` prints the log path at startup. The log records terminal output
 and the command's exit code.
+
+## Alt+G
+
+Alt+G captures the current command through `pty run`, which hands the
+output to `clipso`. Both `pty` and `clipso` must be installed in `PATH`.
+
+## Validation
+
+Run the wrapper regression and syntax checks:
+
+    zsh -f tests/alt-g.zsh
+    git ls-files -z '*.sh' '*.zsh' 'dotfiles/.zshrc' 'dotfiles/.zshenv' 'dotfiles/.zprofile' | xargs -0 -n1 zsh -n
