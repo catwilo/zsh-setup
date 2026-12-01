@@ -1,10 +1,10 @@
-# shellcheck shell=bash
 #!/usr/bin/env bash
+# shellcheck shell=bash
 # path.sh — ensure Nix + ~/.local/bin are on PATH for NON-INTERACTIVE shells.
 #
 # Problem: macOS zsh non-login/non-interactive shells (what `ssh host cmd`
 # spawns) read ONLY ~/.zshenv, not ~/.zshrc. Tools installed under Nix or
-# ~/.local/bin are invisible to `nssh db '<cmd>'` unless .zshenv sets PATH.
+# ~/.local/bin are invisible to `nya db '<cmd>'` unless .zshenv sets PATH.
 # This is why `noemap` and `nix` were "not found" over SSH.
 
 ensure_path_zshenv() {
