@@ -71,28 +71,48 @@ preexec(){
   hist_rotate
 }
 
-# byorun: run a local command in a new pane of the existing Byobu session.
-# Pane output is logged; the pane closes when the command exits.
+# byorun: run an interactive command in a temporary Byobu pane.
 byorun(){
   emulate -L zsh
   (( $# )) || { print -u2 "usage: byorun command [args...]"; return 2; }
   command -v tmux >/dev/null || { print -u2 "byorun: tmux is required"; return 127; }
-  command -v byobu >/dev/null || { print -u2 "byorun: byobu is required"; return 127; }
 
-  local _command _target _pane _log _log_q _wrapped
-  _command=$(printf '%q ' "$@")
-  _command="${_command% }"
-  mkdir -p "$HOME/.local/tmp" || return 1
-  _log=$(mktemp "$HOME/.local/tmp/byorun.XXXXXX.log") || return 1
-  _log_q=$(printf '%q' "$_log")
-  _wrapped="tmux pipe-pane -t \"\$TMUX_PANE\" \"cat >> $_log_q\"; exec $_command"
-
-  if [[ -n ${TMUX:-} ]]; then
-    _pane=$(tmux split-window -h -P -F '#{pane_id}' "$_wrapped") || return
+  local target pane log runner pane_command session
+  if [[ -n ${TMUX:-} && -n ${TMUX_PANE:-} ]]; then
+    target=$TMUX_PANE
   else
-    _target=$(tmux list-clients -F '#{session_name}:#{window_index}' 2>/dev/null | head -n 1)
-    [[ -n $_target ]] || { rm -f -- "$_log"; print -u2 "byorun: no attached Byobu session"; return 1; }
-    _pane=$(tmux split-window -h -t "$_target" -P -F '#{pane_id}' "$_wrapped") || return
+    target=$(tmux list-clients -f '#{!m:byorun-*,#{session_name}}' \
+      -F '#{session_name}:#{window_index}' 2>/dev/null | head -n 1)
   fi
-  print "byorun: command in pane $_pane; output: $_log"
+
+  if [[ -z $target ]]; then
+    command -v byobu-tmux >/dev/null || { print -u2 "byorun: byobu-tmux is required"; return 127; }
+    command -v alacritty >/dev/null || { print -u2 "byorun: alacritty is required"; return 127; }
+  fi
+
+  mkdir -p "$HOME/.local/tmp" || return
+  log=$(mktemp "$HOME/.local/tmp/byorun.XXXXXX.log") || return
+  runner='
+    log=$1
+    shift
+    tmux set-option -p -t "$TMUX_PANE" remain-on-exit off 2>>"$log" || exit 1
+    tmux pipe-pane -t "$TMUX_PANE" "cat >> ${(qq)log}" 2>>"$log" || exit 1
+    "$@"
+    result=$?
+    printf "\n[byorun] exit=%s\n" "$result"
+    exit "$result"
+  '
+  # A single shell argument keeps a literal semicolon out of tmux's parser.
+  local -a args=(zsh -fc "$runner" byorun "$log" "$@")
+  pane_command="exec ${(j: :)${(@qq)args}}"
+
+  if [[ -n $target ]]; then
+    pane=$(tmux split-window -h -t "$target" -c "$PWD" -P -F '#{pane_id}' "$pane_command") || return
+    print -r -- "byorun: command in pane $pane; log: $log"
+    return
+  fi
+
+  session="byorun-$$-$RANDOM"
+  print -r -- "byorun: opening Alacritty for $session; log: $log"
+  alacritty --title "$session" --command byobu-tmux new-session -s "$session" -c "$PWD" "$pane_command"
 }

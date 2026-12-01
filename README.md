@@ -103,7 +103,13 @@ For compound expressions:
 
 ## Local interactive commands
 
-Use `byorun <command> [args...]` to run a local command in a new pane
-of the attached Byobu window. Outside Byobu it reuses and attaches to an
-existing session, or creates `main` when none exists. Password prompts
-stay in that interactive pane.
+Use `byorun <command> [args...]` to run a local command in Byobu.
+
+- With an attached session, it opens a temporary pane and returns to the
+  caller. When the command ends, only that pane closes.
+- With no attached session, Alacritty starts Byobu with the command in
+  its only pane. The caller waits for Alacritty to close. When the command
+  ends, the pane, temporary session and window close.
+
+`byorun` prints the log path at startup. The log records terminal output
+and the command's exit code.
